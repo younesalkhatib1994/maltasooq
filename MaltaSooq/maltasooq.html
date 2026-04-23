@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maltasooq – Malta Housing Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --azure:#2E86C1;--azure-dark:#1A5276;--azure-light:#EAF4FB;--azure-mid:#D4E9F7;
+  --terracotta:#C0622A;--terracotta-light:#FAEEE8;
+  --warm-white:#FAFAF8;--parchment:#F6F3EE;
+  --bg:#F4F2EE;--surface:#FFFFFF;
+  --border:rgba(0,0,0,0.07);--border-med:rgba(0,0,0,0.13);
+  --text:#1C1C1A;--text-2:#5A5550;--text-3:#9A9590;--bg2:#EEEBE5;
+  --radius:8px;--radius-lg:14px;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'Inter',-apple-system,sans-serif;
+  --bottom-nav-h:60px;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);font-size:14px;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:0}
+
+/* ── HERO ── */
+.hero-scene-wrap{width:100%;height:180px;overflow:hidden;pointer-events:none;display:block;line-height:0}
+.hero-scene{width:100%;height:180px;display:block;pointer-events:none}
+@media(max-width:600px){.hero-scene-wrap{height:120px}.hero-scene{height:120px}}
+
+/* ── DESKTOP TOPBAR ── */
+.topbar{background:#fff;border-bottom:1px solid var(--border-med);padding:0 22px;display:flex;align-items:center;gap:12px;height:52px;position:sticky;top:0;z-index:200}
+.logo{font-family:var(--font-display);font-size:19px;font-weight:600;color:var(--azure-dark);flex-shrink:0}
+.logo small{font-family:var(--font-body);color:var(--text-3);font-weight:400;font-size:11px;margin-left:5px}
+.nav{display:flex;gap:2px;flex:1}
+.nav-btn{background:transparent;border:none;color:var(--text-2);font-size:13px;padding:6px 11px;border-radius:var(--radius);cursor:pointer;font-family:var(--font-body);transition:all .15s}
+.nav-btn:hover{background:var(--parchment);color:var(--text)}
+.nav-btn.active{background:var(--azure-light);color:var(--azure-dark);font-weight:500}
+.badge{background:var(--terracotta);color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;margin-left:4px;font-weight:600}
+.post-btn{background:var(--azure-dark);color:#fff;border:none;font-size:13px;font-weight:500;padding:7px 15px;border-radius:var(--radius);cursor:pointer;font-family:var(--font-body)}
+.post-btn:hover{opacity:0.88}
+.avatar-btn{width:32px;height:32px;border-radius:50%;background:var(--azure-light);border:1.5px solid var(--azure);color:var(--azure-dark);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:var(--font-body);overflow:hidden;padding:0}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* ── MOBILE BOTTOM NAV ── */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:var(--bottom-nav-h);background:#fff;border-top:1px solid var(--border-med);z-index:300;align-items:stretch}
+.mob-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;cursor:pointer;font-family:var(--font-body);color:var(--text-3);font-size:10px;font-weight:500;position:relative;transition:color .15s;padding:6px 0}
+.mob-nav-btn.active{color:var(--azure-dark)}
+.mob-nav-btn .mob-icon{font-size:20px;line-height:1}
+.mob-nav-btn .mob-badge{position:absolute;top:6px;right:calc(50% - 16px);background:var(--terracotta);color:#fff;font-size:9px;padding:1px 4px;border-radius:8px;font-weight:600}
+.mob-post-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;cursor:pointer;font-family:var(--font-body);font-size:10px;font-weight:600;padding:6px 0;background:transparent;color:var(--azure-dark)}
+.mob-post-icon{width:36px;height:36px;border-radius:50%;background:var(--azure-dark);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;margin-bottom:2px}
+
+/* ── VIEWS ── */
+.view{display:none}.view.active{display:block}
+.page{padding:16px 18px;max-width:980px;margin:0 auto}
+.section-header{font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--azure-dark);margin-bottom:14px}
+
+/* ── FILTERS ── */
+.filters{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:11px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.filters input,.filters select{font-size:13px;padding:7px 10px;border:1px solid var(--border-med);border-radius:var(--radius);font-family:var(--font-body);background:var(--parchment);color:var(--text);transition:border-color .15s}
+.filters input:focus,.filters select:focus{outline:none;border-color:var(--azure)}
+.filters input{flex:1;min-width:140px}
+
+/* ── GRID ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.l-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all .18s;position:relative}
+.l-card:hover{border-color:rgba(46,134,193,0.3);box-shadow:0 4px 16px rgba(0,0,0,0.07);transform:translateY(-2px)}
+.l-img{width:100%;height:160px;object-fit:cover;display:block}
+.l-img-ph{width:100%;height:160px;display:flex;align-items:center;justify-content:center;font-size:42px}
+.l-badge{position:absolute;top:10px;left:10px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px;text-transform:uppercase;letter-spacing:0.5px}
+.b-rent{background:var(--azure-light);color:var(--azure-dark)}
+.b-sale{background:var(--terracotta-light);color:var(--terracotta)}
+.b-new{background:#ECFDF5;color:#065F46;margin-left:4px;animation:pulse-new 2s ease-in-out infinite}
+@keyframes pulse-new{0%,100%{opacity:1}50%{opacity:0.6}}
+.l-badges{position:absolute;top:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap}
+/* LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:2000;align-items:center;justify-content:center;flex-direction:column}
+.lightbox.open{display:flex}
+.lightbox-img{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:8px;user-select:none}
+.lightbox-close{position:fixed;top:16px;right:18px;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:22px;width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.lightbox-close:hover{background:rgba(255,255,255,0.25)}
+.lightbox-nav{display:flex;gap:12px;margin-top:14px;align-items:center}
+.lightbox-btn{background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:18px;width:42px;height:42px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.lightbox-btn:hover{background:rgba(255,255,255,0.25)}
+.lightbox-btn:disabled{opacity:0.3;cursor:default}
+.lightbox-counter{color:rgba(255,255,255,0.7);font-size:13px;font-family:var(--font-body);min-width:60px;text-align:center}
+.lightbox-thumbs{display:flex;gap:6px;margin-top:10px;max-width:90vw;overflow-x:auto;padding:4px 0}
+.lightbox-thumb{width:52px;height:38px;object-fit:cover;border-radius:4px;cursor:pointer;border:2px solid transparent;opacity:0.6;transition:all .15s;flex-shrink:0}
+.lightbox-thumb.active{border-color:#fff;opacity:1}
+/* zoom cursor on main photo */
+.m-img-zoomable{cursor:zoom-in}
+.fav-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,0.92);border:1px solid var(--border-med);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px}
+.fav-btn.on{background:#fee2e2;border-color:#fca5a5}
+.l-body{padding:11px 13px}
+.l-price{font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--azure-dark)}
+.l-price span{font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--text-2)}
+.l-sub{font-size:12px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l-loc{font-size:11px;color:var(--text-3);margin-top:4px}
+.l-tags{display:flex;gap:5px;margin-top:7px}
+.tag{font-size:11px;padding:2px 7px;background:var(--parchment);border-radius:5px;color:var(--text-2);border:1px solid var(--border)}
+.empty{text-align:center;padding:48px 20px;color:var(--text-2);font-size:13px;grid-column:1/-1;font-style:italic}
+.pagination{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:24px;flex-wrap:wrap}
+.pg-btn{min-width:36px;height:36px;padding:0 10px;border:1px solid var(--border-med);border-radius:var(--radius);background:var(--surface);color:var(--text-2);font-size:13px;cursor:pointer;font-family:var(--font-body);transition:all .15s;display:flex;align-items:center;justify-content:center}
+.pg-btn:hover:not(:disabled){background:var(--azure-light);color:var(--azure-dark);border-color:var(--azure)}
+.pg-btn.active{background:var(--azure-dark);color:#fff;border-color:var(--azure-dark);font-weight:600}
+.pg-btn:disabled{opacity:0.35;cursor:default}
+.pg-ellipsis{color:var(--text-3);font-size:13px;padding:0 4px;line-height:36px}
+.pg-info{font-size:12px;color:var(--text-3);text-align:center;margin-top:8px}
+
+/* ── MAP ── */
+.map-wrap{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;height:500px}
+.map-svg{width:100%;height:100%}
+.map-legend{position:absolute;bottom:12px;left:12px;background:rgba(255,255,255,0.95);border:1px solid var(--border);border-radius:var(--radius);padding:6px 11px;display:flex;gap:12px;font-size:12px;color:var(--text-2)}
+.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.map-popup{position:absolute;background:var(--surface);border:1px solid var(--border-med);border-radius:var(--radius-lg);padding:12px 14px;width:200px;display:none;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,0.1)}
+.map-popup.show{display:block}
+.map-popup .pp-price{font-family:var(--font-display);font-size:15px;color:var(--azure-dark)}
+.map-popup .pp-title{font-size:12px;color:var(--text-2);margin-top:2px}
+.map-popup .pp-loc{font-size:11px;color:var(--text-3);margin-top:2px}
+.map-popup .pp-btn{margin-top:9px;width:100%;padding:7px;background:var(--azure-dark);color:#fff;border:none;border-radius:var(--radius);font-size:12px;cursor:pointer;font-family:var(--font-body)}
+.map-pin{cursor:pointer;transition:transform .15s}
+.map-pin:hover{transform:scale(1.2)}
+
+/* ── MODAL / DETAIL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:500;align-items:flex-end;justify-content:center;padding:0;pointer-events:none}
+.overlay.open{display:flex;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;border:1px solid var(--border-med);margin:0 auto;position:relative}
+.modal-close{position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.9);border:1px solid var(--border);border-radius:50%;width:32px;height:32px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-2);z-index:10;backdrop-filter:blur(4px)}
+.m-img{width:100%;height:220px;object-fit:cover;display:block}
+.m-img-ph{width:100%;height:220px;display:flex;align-items:center;justify-content:center;font-size:60px}
+
+.m-thumb{width:68px;height:50px;border-radius:6px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);cursor:pointer}
+.m-body{padding:16px 18px;clear:both}
+.m-price{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--azure-dark)}
+.m-title{font-size:14px;color:var(--text-2);margin-top:3px}
+.m-loc{font-size:12px;color:var(--text-3);margin-top:3px}
+.specs{display:flex;gap:8px;margin-top:12px}
+.spec{flex:1;text-align:center;padding:9px 4px;background:var(--parchment);border-radius:var(--radius);border:1px solid var(--border)}
+.spec-v{font-size:15px;font-weight:600;color:var(--text)}
+.spec-l{font-size:10px;color:var(--text-3);margin-top:2px}
+.m-desc{font-size:13px;color:var(--text-2);margin-top:12px;line-height:1.75}
+.m-seller{display:flex;align-items:center;gap:12px;margin-top:14px;padding:11px 13px;background:var(--parchment);border-radius:var(--radius);border:1px solid var(--border)}
+.m-seller-av{width:38px;height:38px;border-radius:50%;background:var(--azure-light);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--azure-dark);flex-shrink:0}
+.m-seller-name{font-size:13px;font-weight:600}
+.m-seller-sub{font-size:11px;color:var(--text-3);margin-top:2px}
+.m-btns{display:flex;gap:8px;margin-top:14px;padding-bottom:4px}
+.m-btn{flex:1;padding:10px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-body);border:1px solid var(--border-med);background:var(--parchment);color:var(--text);transition:all .15s}
+.m-btn.primary{background:var(--azure-dark);color:#fff;border-color:var(--azure-dark)}
+.m-btn.saved-btn{background:var(--terracotta-light);color:var(--terracotta);border-color:rgba(192,98,42,0.3)}
+
+/* ── MESSAGES ── */
+.inbox{display:flex;height:520px;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--surface)}
+.thread-list{width:240px;border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;background:var(--parchment);transition:transform .25s}
+.thread-item{padding:11px 13px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+.thread-item:hover,.thread-item.active{background:var(--surface)}
+.thread-av{width:34px;height:34px;border-radius:50%;background:var(--azure-light);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--azure-dark);flex-shrink:0}
+.thread-head{display:flex;align-items:center;gap:8px}
+.thread-name{font-size:12px;font-weight:600}
+.thread-prop{font-size:11px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread-prev{font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unread-dot{width:7px;height:7px;border-radius:50%;background:var(--terracotta);flex-shrink:0;margin-left:auto}
+.chat-area{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-header{padding:12px 15px;border-bottom:1px solid var(--border);background:var(--parchment);display:flex;align-items:center;gap:10px}
+.chat-back{display:none;background:transparent;border:none;font-size:18px;cursor:pointer;color:var(--azure-dark);padding:0 4px 0 0;line-height:1}
+.chat-header-name{font-size:14px;font-weight:600}
+.chat-header-prop{font-size:11px;color:var(--text-2);margin-top:1px}
+.messages-list{flex:1;overflow-y:auto;padding:13px 15px;display:flex;flex-direction:column;gap:8px;background:var(--warm-white)}
+.msg{max-width:75%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.55}
+.msg.them{background:var(--parchment);color:var(--text);align-self:flex-start;border-bottom-left-radius:3px;border:1px solid var(--border)}
+.msg.me{background:var(--azure-dark);color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+.msg-time{font-size:10px;opacity:0.55;margin-top:3px}
+.chat-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;background:var(--parchment)}
+.chat-input-row input{flex:1;font-size:13px;padding:8px 11px;border:1px solid var(--border-med);border-radius:var(--radius);font-family:var(--font-body);background:var(--surface);color:var(--text)}
+.chat-input-row input:focus{outline:none;border-color:var(--azure)}
+.send-btn{background:var(--azure-dark);color:#fff;border:none;border-radius:var(--radius);padding:8px 14px;font-size:13px;cursor:pointer;font-family:var(--font-body)}
+.no-thread{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-3);font-style:italic;text-align:center;padding:20px}
+
+/* ── POST FORM ── */
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;max-width:600px}
+.form-section{font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.6px;margin:16px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.form-section:first-child{margin-top:0}
+.frow{margin-bottom:13px}
+.frow label{display:block;font-size:12px;color:var(--text-2);margin-bottom:5px;font-weight:500}
+.frow input,.frow select,.frow textarea{width:100%;font-size:13px;padding:9px 11px;border:1px solid var(--border-med);border-radius:var(--radius);font-family:var(--font-body);background:var(--parchment);color:var(--text)}
+.frow input:focus,.frow select:focus,.frow textarea:focus{outline:none;border-color:var(--azure)}
+.frow textarea{resize:vertical;min-height:88px;line-height:1.6}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.type-toggle{display:flex;gap:8px}
+.type-opt{flex:1;padding:10px;border:1px solid var(--border-med);border-radius:var(--radius);background:var(--parchment);font-size:13px;cursor:pointer;font-family:var(--font-body);color:var(--text-2);text-align:center;transition:all .15s}
+.type-opt.rent{border-color:var(--azure);background:var(--azure-light);color:var(--azure-dark);font-weight:500}
+.type-opt.sale{border-color:var(--terracotta);background:var(--terracotta-light);color:var(--terracotta);font-weight:500}
+.photo-zone{border:1.5px dashed var(--border-med);border-radius:var(--radius);padding:24px;text-align:center;cursor:pointer;background:var(--parchment);transition:border-color .15s}
+.photo-zone:hover{border-color:var(--azure)}
+.photo-zone .icon{font-size:26px;display:block;margin-bottom:6px}
+.photo-previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.photo-preview-wrap{position:relative;width:84px;height:64px;flex-shrink:0}
+.photo-preview{width:84px;height:64px;border-radius:6px;object-fit:cover;border:1px solid var(--border);display:block}
+.photo-preview-del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#ef4444;color:#fff;font-size:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;line-height:1}
+.photo-preview-main{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--azure-dark);color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;white-space:nowrap;font-weight:500}
+.m-gallery{display:flex;gap:6px;padding:8px 16px 0;overflow-x:auto}
+.m-thumb{width:72px;height:54px;border-radius:6px;object-fit:cover;flex-shrink:0;border:2px solid transparent;cursor:pointer;transition:border-color .15s}
+.m-thumb.active{border-color:var(--azure)}
+.m-thumb:hover{border-color:var(--border-med)}
+.default-img-ph{width:100%;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--parchment)}
+.default-img-ph .di-icon{font-size:52px;opacity:0.5}
+.default-img-ph .di-label{font-size:12px;color:var(--text-3)}
+.my-listing-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;border-radius:var(--radius)}
+.my-listing-row:last-child{border-bottom:none}
+.my-listing-row:hover{background:var(--parchment)}
+.del-listing-btn{background:transparent;border:1px solid rgba(239,68,68,0.3);color:#ef4444;font-size:11px;padding:4px 8px;border-radius:var(--radius);cursor:pointer;font-family:var(--font-body);white-space:nowrap;transition:all .15s;flex-shrink:0}
+.del-listing-btn:hover{background:#fee2e2;border-color:#ef4444}
+.submit-btn{width:100%;background:var(--azure-dark);color:#fff;border:none;padding:12px;border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font-body);margin-top:8px}
+.submit-btn:hover{opacity:0.88}
+.success-bar{background:#d1fae5;border:1px solid #6ee7b7;border-radius:var(--radius);padding:9px 13px;font-size:13px;color:#065f46;margin-bottom:14px;display:none}
+
+/* ── AUTH ── */
+.auth-wrap{max-width:380px;margin:40px auto;padding:0 16px}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px 24px;box-shadow:0 2px 12px rgba(0,0,0,0.06)}
+.auth-logo{font-family:var(--font-display);font-size:24px;font-weight:600;color:var(--azure-dark);text-align:center;margin-bottom:3px}
+.auth-tagline{font-size:12px;color:var(--text-3);text-align:center;margin-bottom:20px;font-style:italic}
+.auth-tabs{display:flex;gap:5px;margin-bottom:18px}
+.auth-tab{flex:1;padding:8px;border:1px solid var(--border-med);border-radius:var(--radius);background:var(--parchment);font-size:13px;cursor:pointer;font-family:var(--font-body);color:var(--text-2)}
+.auth-tab.active{background:var(--azure-dark);color:#fff;border-color:var(--azure-dark)}
+.auth-err{font-size:12px;color:#dc2626;margin-bottom:12px;padding:8px 10px;background:#fee2e2;border-radius:var(--radius);display:none}
+.auth-hint{text-align:center;margin-top:10px;font-size:11px;color:var(--text-3);font-style:italic}
+.auth-btn{width:100%;background:var(--azure-dark);color:#fff;border:none;padding:11px;border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font-body)}
+
+/* ── PROFILE ── */
+.profile-header{background:var(--azure-light);border:1px solid var(--azure-mid);border-radius:var(--radius-lg);padding:18px;display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.p-av{width:80px;height:80px;border-radius:50%;background:var(--azure-dark);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;color:#fff;flex-shrink:0;position:relative;overflow:hidden;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
+.p-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.p-av-wrap{position:relative;flex-shrink:0;width:80px;height:80px}
+.p-av-edit{position:absolute;bottom:0;right:0;width:26px;height:26px;border-radius:50%;background:var(--azure-dark);border:2px solid #fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;z-index:2;transition:opacity .15s}
+.p-av-edit:hover{opacity:0.85}
+.p-name{font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--azure-dark)}
+.p-email{font-size:12px;color:var(--text-2);margin-top:3px}
+.p-joined{font-size:11px;color:var(--text-3);margin-top:4px;font-style:italic}
+.stats-row{display:flex;gap:10px;margin-bottom:14px}
+.stat-card{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center}
+.stat-n{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--azure-dark)}
+.stat-l{font-size:11px;color:var(--text-3);margin-top:2px}
+.profile-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:12px}
+.profile-section h3{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px}
+.my-listing-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.my-listing-row:last-child{border-bottom:none}
+.my-listing-row:hover{opacity:0.75}
+.my-listing-thumb{width:44px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logout-btn{width:100%;background:transparent;border:1px solid var(--border-med);color:var(--text-2);padding:9px;border-radius:var(--radius);font-size:13px;cursor:pointer;font-family:var(--font-body);margin-top:4px}
+.logout-btn:hover{background:var(--parchment)}
+
+/* ════════════════════════════════
+   MOBILE RESPONSIVE — ≤ 640px
+   ════════════════════════════════ */
+@media(max-width:640px){
+  /* hide desktop topbar nav, show bottom nav */
+  .topbar .nav{display:none}
+  .topbar .post-btn{display:none}
+  .mobile-nav{display:flex}
+
+  /* body padding for bottom nav */
+  body{padding-bottom:var(--bottom-nav-h)}
+
+  /* topbar compact */
+  .topbar{height:46px;padding:0 14px}
+  .logo{font-size:17px}
+
+  /* page padding */
+  .page{padding:12px 12px}
+  .section-header{font-size:15px;margin-bottom:12px}
+
+  /* hero shorter */
+  .hero-scene-wrap{height:120px}
+  .hero-scene{height:120px}
+
+  /* filters stack */
+  .filters{padding:10px 12px;gap:7px}
+  .filters input{min-width:100%;flex:1 1 100%}
+  .filters select{flex:1;font-size:12px}
+
+  /* grid — 1 column on small, 2 on medium mobile */
+  .grid{grid-template-columns:1fr;gap:10px}
+  @media(min-width:400px){.grid{grid-template-columns:1fr 1fr}}
+  .l-img,.l-img-ph{height:140px}
+  .l-price{font-size:15px}
+
+  /* modal — full-screen bottom sheet */
+  .overlay{align-items:flex-end;padding:0}
+  .modal{border-radius:18px 18px 0 0;max-height:90vh}
+  .m-img,.m-img-ph{height:190px}
+  .m-body{padding:14px 16px}
+  .m-price{font-size:20px}
+  .m-btns{flex-direction:column;gap:8px}
+  .m-btn{padding:12px;font-size:14px}
+
+  /* map shorter on mobile */
+  .map-wrap{height:360px}
+  .map-popup{width:180px;font-size:12px}
+
+  /* messages — stack panels */
+  .inbox{flex-direction:column;height:auto;min-height:500px;border-radius:var(--radius-lg)}
+  .thread-list{width:100%;border-right:none;border-bottom:1px solid var(--border);max-height:200px}
+  .thread-list.hidden{display:none}
+  .chat-area.hidden{display:none}
+  .chat-back{display:block}
+  .chat-area{min-height:340px}
+  .messages-list{min-height:240px}
+
+  /* post form */
+  .form-card{padding:16px}
+  .fgrid{grid-template-columns:1fr}
+
+  /* profile */
+  .profile-header{flex-direction:column;text-align:center;gap:10px;align-items:center}
+  .stats-row{gap:8px}
+  .stat-n{font-size:20px}
+}
+
+/* medium tablet */
+@media(min-width:641px) and (max-width:900px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .filters select{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO SCENE -->
+<div class="hero-scene-wrap">
+<svg class="hero-scene" viewBox="0 0 1200 180" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <rect width="1200" height="180" fill="#EAF4FB"/>
+  <rect width="1200" height="100" fill="#F0F8FD" opacity="0.7"/>
+  <rect y="90" width="1200" height="50" fill="#D4EDF7" opacity="0.5"/>
+  <circle cx="950" cy="45" r="22" fill="#FDE9A0" opacity="0.9"/>
+  <circle cx="950" cy="45" r="14" fill="#FAEEBB"/>
+  <ellipse cx="160" cy="32" rx="75" ry="17" fill="white" opacity="0.85"/>
+  <ellipse cx="205" cy="25" rx="55" ry="14" fill="white" opacity="0.9"/>
+  <ellipse cx="115" cy="30" rx="42" ry="13" fill="white" opacity="0.75"/>
+  <ellipse cx="520" cy="22" rx="60" ry="14" fill="white" opacity="0.7"/>
+  <ellipse cx="565" cy="17" rx="42" ry="12" fill="white" opacity="0.75"/>
+  <ellipse cx="1080" cy="35" rx="55" ry="14" fill="white" opacity="0.65"/>
+  <rect y="128" width="1200" height="52" fill="#C8E4F2"/>
+  <rect y="140" width="1200" height="40" fill="#B8D8EC" opacity="0.6"/>
+  <path d="M0,148 Q100,144 200,148 Q300,152 400,148 Q500,144 600,148 Q700,152 800,148 Q900,144 1000,148 Q1100,152 1200,148" stroke="white" stroke-width="0.7" fill="none" opacity="0.5"/>
+  <path d="M0,128 Q200,118 400,122 Q600,126 800,120 Q1000,115 1200,120 L1200,130 L0,130Z" fill="#E8D8A8" opacity="0.9"/>
+  <path d="M380,126 L380,106 Q420,100 480,98 Q540,96 600,100 Q640,103 670,108 L670,126Z" fill="#E2CC90" opacity="0.85"/>
+  <rect x="468" y="72" width="16" height="34" fill="#E8D498"/>
+  <rect x="464" y="83" width="24" height="6" fill="#DCC078"/>
+  <ellipse cx="476" cy="72" rx="12" ry="8" fill="#D8B870"/>
+  <ellipse cx="476" cy="67" rx="7" ry="5" fill="#CCA85A"/>
+  <rect x="473" y="52" width="6" height="17" fill="#C09848"/>
+  <rect x="473" y="45" width="2" height="9" fill="#A07030"/>
+  <rect x="470" y="49" width="7" height="2" fill="#A07030"/>
+  <rect x="530" y="80" width="26" height="48" fill="#E8D090"/>
+  <rect x="526" y="76" width="34" height="7" fill="#DCC070"/>
+  <rect x="526" y="72" width="5" height="5" fill="#DCC070"/>
+  <rect x="535" y="72" width="5" height="5" fill="#DCC070"/>
+  <rect x="544" y="72" width="5" height="5" fill="#DCC070"/>
+  <rect x="553" y="72" width="5" height="5" fill="#DCC070"/>
+  <rect x="390" y="96" width="14" height="32" fill="#EDD898"/>
+  <rect x="408" y="92" width="18" height="36" fill="#E4CC88"/>
+  <rect x="430" y="98" width="12" height="30" fill="#EAD494"/>
+  <rect x="506" y="92" width="16" height="36" fill="#E0C880"/>
+  <rect x="411" y="97" width="4" height="5" fill="#A8CCE0" opacity="0.6"/>
+  <rect x="418" y="97" width="4" height="5" fill="#A8CCE0" opacity="0.6"/>
+  <path d="M720,124 Q780,108 850,104 Q920,100 980,108 Q1030,115 1060,122 L720,126Z" fill="#DDD0A0" opacity="0.75"/>
+  <path d="M0,126 Q60,112 120,116 Q170,120 210,124 L0,128Z" fill="#D8C898" opacity="0.8"/>
+  <!-- Luzzu 1 -->
+  <path d="M290,138 Q308,131 326,133 Q340,135 344,140 Q332,147 296,145Z" fill="#E87070" opacity="0.85"/>
+  <path d="M300,145 L302,132 L305,145Z" fill="#F0D060" opacity="0.85"/>
+  <circle cx="290" cy="138" r="3.5" fill="#F0D060" opacity="0.9"/>
+  <ellipse cx="291" cy="138" rx="2.5" ry="1.8" fill="white" opacity="0.9"/>
+  <circle cx="291" cy="138" r="1" fill="#2020A0" opacity="0.8"/>
+  <!-- Luzzu 2 -->
+  <path d="M358,141 Q372,135 385,136 Q396,137 399,142 Q390,148 362,147Z" fill="#6090D8" opacity="0.8"/>
+  <path d="M367,147 L369,136 L372,147Z" fill="#F0D060" opacity="0.85"/>
+  <circle cx="358" cy="141" r="3" fill="#F0D060" opacity="0.9"/>
+  <ellipse cx="359" cy="141" rx="2" ry="1.5" fill="white" opacity="0.9"/>
+  <circle cx="359" cy="141" r="0.9" fill="#2020A0" opacity="0.8"/>
+  <!-- Sail boat -->
+  <path d="M980,148 Q990,144 1000,145 Q1007,147 1008,151 Q1002,155 982,153Z" fill="#E8D090" opacity="0.75"/>
+  <line x1="993" y1="148" x2="993" y2="132" stroke="#C0A050" stroke-width="1" opacity="0.6"/>
+  <path d="M993,132 L1006,147 L993,147Z" fill="white" opacity="0.7"/>
+  <text x="600" y="95" text-anchor="middle" font-family="'Playfair Display',Georgia,serif" font-size="34" font-weight="600" fill="#1A5276" opacity="0.88" letter-spacing="2">Maltasooq</text>
+  <text x="600" y="114" text-anchor="middle" font-family="'Inter',sans-serif" font-size="11" fill="#2E86C1" opacity="0.65" letter-spacing="2.5">MALTA'S HOUSING MARKETPLACE</text>
+</svg>
+</div>
+
+<!-- DESKTOP TOPBAR -->
+<div class="topbar">
+  <div class="logo">Maltasooq <small>🇲🇹</small></div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="go('browse')">Browse</button>
+    <button class="nav-btn" onclick="go('map')">Map</button>
+    <button class="nav-btn" id="nav-msgs-desk" onclick="go('messages')">Messages</button>
+    <button class="nav-btn" onclick="go('saved')">Saved</button>
+  </nav>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="post-btn" onclick="requireAuth('post')">+ Post listing</button>
+    <div id="topbar-user"></div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <button class="mob-nav-btn active" id="mob-browse" onclick="go('browse')">
+    <span class="mob-icon">🏠</span>Browse
+  </button>
+  <button class="mob-nav-btn" id="mob-map" onclick="go('map')">
+    <span class="mob-icon">🗺️</span>Map
+  </button>
+  <button class="mob-post-btn" onclick="requireAuth('post')">
+    <div class="mob-post-icon">+</div>Post
+  </button>
+  <button class="mob-nav-btn" id="mob-msgs" onclick="go('messages')">
+    <span class="mob-icon">💬</span><span id="mob-msgs-label">Messages</span>
+    <span class="mob-badge" id="mob-badge" style="display:none"></span>
+  </button>
+  <button class="mob-nav-btn" id="mob-profile" onclick="currentUser?go('profile'):go('auth')">
+    <span class="mob-icon" id="mob-profile-icon">👤</span>
+    <span id="mob-profile-label">Account</span>
+  </button>
+</nav>
+
+<!-- BROWSE -->
+<div id="view-browse" class="view active">
+  <div class="page">
+    <div class="section-header">Properties in Malta</div>
+    <div class="filters">
+      <input type="text" id="s-q" placeholder="Search area, title, type..." oninput="renderGrid(true)" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" onblur="this.setAttribute('readonly','')" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <select id="s-type" onchange="renderGrid(true)"><option value="">All types</option><option value="rent">For Rent</option><option value="sale">For Sale</option></select>
+      <select id="s-area" onchange="renderGrid(true)">
+        <option value="">All areas</option>
+        <option>Attard</option>
+        <option>Balzan</option>
+        <option>Birgu (Vittoriosa)</option>
+        <option>Birkirkara</option>
+        <option>Birzebbuga</option>
+        <option>Bormla (Cospicua)</option>
+        <option>Bugibba</option>
+        <option>Dingli</option>
+        <option>Fgura</option>
+        <option>Floriana</option>
+        <option>Gharghur</option>
+        <option>Ghaxaq</option>
+        <option>Gudja</option>
+        <option>Gzira</option>
+        <option>Hamrun</option>
+        <option>Iklin</option>
+        <option>Isla (Senglea)</option>
+        <option>Kalkara</option>
+        <option>Kirkop</option>
+        <option>Lija</option>
+        <option>Luqa</option>
+        <option>Marsa</option>
+        <option>Marsaskala</option>
+        <option>Marsaxlokk</option>
+        <option>Mdina</option>
+        <option>Mellieha</option>
+        <option>Mgarr</option>
+        <option>Mosta</option>
+        <option>Mqabba</option>
+        <option>Msida</option>
+        <option>Mtarfa</option>
+        <option>Naxxar</option>
+        <option>Paola</option>
+        <option>Pembroke</option>
+        <option>Pieta</option>
+        <option>Qormi</option>
+        <option>Qrendi</option>
+        <option>Rabat</option>
+        <option>Safi</option>
+        <option>San Gwann</option>
+        <option>San Pawl il-Bahar (St. Paul's Bay)</option>
+        <option>Santa Lucija</option>
+        <option>Santa Venera</option>
+        <option>Siggiewi</option>
+        <option>Sliema</option>
+        <option>St. Julian's</option>
+        <option>Swieqi</option>
+        <option>Tarxien</option>
+        <option>Ta' Xbiex</option>
+        <option>Valletta</option>
+        <option>Xghajra</option>
+        <option>Zabbar</option>
+        <option>Zebbug</option>
+        <option>Zejtun</option>
+        <option>Zurrieq</option>
+        <option>Fontana (Gozo)</option>
+        <option>Ghajnsielem (Gozo)</option>
+        <option>Gharb (Gozo)</option>
+        <option>Ghasri (Gozo)</option>
+        <option>Ghomrima (Gozo)</option>
+        <option>Kercem (Gozo)</option>
+        <option>Marsalforn (Gozo)</option>
+        <option>Munxar (Gozo)</option>
+        <option>Nadur (Gozo)</option>
+        <option>Qala (Gozo)</option>
+        <option>Rabat/Victoria (Gozo)</option>
+        <option>San Lawrenz (Gozo)</option>
+        <option>Sannat (Gozo)</option>
+        <option>Ta' Pinu (Gozo)</option>
+        <option>Xaghra (Gozo)</option>
+        <option>Xewkija (Gozo)</option>
+        <option>Xlendi (Gozo)</option>
+        <option>Zebbug (Gozo)</option>
+        <option>Comino</option>
+      </select>
+      <select id="s-beds" onchange="renderGrid(true)"><option value="">Any beds</option><option value="Studio">Studio</option><option value="1">1 bed</option><option value="2">2 beds</option><option value="3">3+ beds</option></select>
+      <select id="s-price" onchange="renderGrid(true)"><option value="">Any price</option><option value="500">Under €500</option><option value="1000">Under €1,000</option><option value="2000">Under €2,000</option><option value="300000">Under €300k</option></select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="pagination"></div>
+    <div class="pg-info" id="pg-info"></div>
+  </div>
+</div>
+
+<!-- MAP -->
+<div id="view-map" class="view">
+  <div class="page">
+    <div class="section-header">Map view</div>
+    <div class="map-wrap" id="map-wrap">
+      <div id="leaflet-map" style="width:100%;height:100%;border-radius:var(--radius-lg);z-index:1"></div>
+      <div class="map-legend" style="z-index:999">
+        <span><span class="legend-dot" style="background:var(--azure)"></span>Rent</span>
+        <span><span class="legend-dot" style="background:var(--terracotta)"></span>Sale</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MESSAGES -->
+<div id="view-messages" class="view">
+  <div class="page">
+    <div class="section-header">Messages</div>
+    <div class="inbox" id="inbox-wrap">
+      <div class="thread-list" id="thread-list"></div>
+      <div class="chat-area" id="chat-area"><div class="no-thread">Select a conversation</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SAVED -->
+<div id="view-saved" class="view">
+  <div class="page">
+    <div class="section-header">Saved properties</div>
+    <div class="grid" id="saved-grid"></div>
+  </div>
+</div>
+
+<!-- POST -->
+<div id="view-post" class="view">
+  <div class="page">
+    <div class="section-header">Post a listing</div>
+    <div class="form-card">
+      <div class="success-bar" id="post-ok">✓ Your listing has been published!</div>
+      <div class="form-section" style="margin-top:0">Listing type</div>
+      <div class="type-toggle">
+        <button class="type-opt rent" id="t-rent" onclick="setListType('rent')">For Rent</button>
+        <button class="type-opt" id="t-sale" onclick="setListType('sale')">For Sale</button>
+      </div>
+      <div class="form-section">Property details</div>
+      <div class="frow"><label>Title *</label><input type="text" id="p-title" placeholder="e.g. Modern 2-bed with sea view"></div>
+      <div class="fgrid">
+        <div class="frow"><label>Price (€) *</label><input type="number" id="p-price" placeholder="e.g. 1200"></div>
+        <div class="frow"><label>Area *</label>
+          <select id="p-area"><option value="">Select area</option><option>Attard</option><option>Balzan</option><option>Birgu (Vittoriosa)</option><option>Birkirkara</option><option>Birzebbuga</option><option>Bormla (Cospicua)</option><option>Bugibba</option><option>Dingli</option><option>Fgura</option><option>Floriana</option><option>Gharghur</option><option>Ghaxaq</option><option>Gudja</option><option>Gzira</option><option>Hamrun</option><option>Iklin</option><option>Isla (Senglea)</option><option>Kalkara</option><option>Kirkop</option><option>Lija</option><option>Luqa</option><option>Marsa</option><option>Marsaskala</option><option>Marsaxlokk</option><option>Mdina</option><option>Mellieha</option><option>Mgarr</option><option>Mosta</option><option>Mqabba</option><option>Msida</option><option>Mtarfa</option><option>Naxxar</option><option>Paola</option><option>Pembroke</option><option>Pieta</option><option>Qormi</option><option>Qrendi</option><option>Rabat</option><option>Safi</option><option>San Gwann</option><option>San Pawl il-Bahar (St. Paul's Bay)</option><option>Santa Lucija</option><option>Santa Venera</option><option>Siggiewi</option><option>Sliema</option><option>St. Julian's</option><option>Swieqi</option><option>Tarxien</option><option>Ta' Xbiex</option><option>Valletta</option><option>Xghajra</option><option>Zabbar</option><option>Zebbug</option><option>Zejtun</option><option>Zurrieq</option><option>Fontana (Gozo)</option><option>Ghajnsielem (Gozo)</option><option>Gharb (Gozo)</option><option>Ghasri (Gozo)</option><option>Ghomrima (Gozo)</option><option>Kercem (Gozo)</option><option>Marsalforn (Gozo)</option><option>Munxar (Gozo)</option><option>Nadur (Gozo)</option><option>Qala (Gozo)</option><option>Rabat/Victoria (Gozo)</option><option>San Lawrenz (Gozo)</option><option>Sannat (Gozo)</option><option>Ta' Pinu (Gozo)</option><option>Xaghra (Gozo)</option><option>Xewkija (Gozo)</option><option>Xlendi (Gozo)</option><option>Zebbug (Gozo)</option><option>Comino</option></select>
+        </div>
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label>Bedrooms</label><select id="p-beds"><option>Studio</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></div>
+        <div class="frow"><label>Bathrooms</label><select id="p-baths"><option>1</option><option>2</option><option>3</option><option>4+</option></select></div>
+      </div>
+      <div class="frow"><label>Property type</label><select id="p-ptype"><option>Apartment</option><option>Townhouse</option><option>Villa</option><option>Penthouse</option><option>Farmhouse</option><option>Maisonette</option><option>Studio</option></select></div>
+      <div class="frow"><label>Description</label><textarea id="p-desc" placeholder="Describe the property..."></textarea></div>
+      <div class="form-section">Photos</div>
+      <div class="photo-zone" id="photo-zone-btn">
+        <span class="icon">📷</span>
+        <p>Click to upload photos</p>
+        <small>JPG or PNG — up to 5 photos</small>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" multiple style="display:none" onchange="handlePhotos(event)">
+      <div class="photo-previews" id="photo-previews"></div>
+      <button class="submit-btn" onclick="submitListing()">Publish listing</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div id="view-profile" class="view">
+  <div class="page" style="max-width:540px">
+    <div class="section-header">My profile</div>
+    <div class="profile-header">
+      <div class="p-av-wrap">
+        <div class="p-av" id="p-av"></div>
+        <div class="p-av-edit" onclick="document.getElementById('avatar-input').click()" title="Change photo">✏️</div>
+        <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+      </div>
+      <div><div class="p-name" id="p-name"></div><div class="p-email" id="p-email"></div><div class="p-joined" id="p-joined"></div></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-n" id="s-listings">0</div><div class="stat-l">Listings</div></div>
+      <div class="stat-card"><div class="stat-n" id="s-saved">0</div><div class="stat-l">Saved</div></div>
+      <div class="stat-card"><div class="stat-n" id="s-msgs">0</div><div class="stat-l">Messages</div></div>
+    </div>
+    <div class="profile-section"><h3>My listings</h3><div id="my-listings-wrap"></div></div>
+    <button class="logout-btn" onclick="logout()">Sign out</button>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="view-auth" class="view">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">Maltasooq</div>
+      <div class="auth-tagline">Malta's premier housing marketplace</div>
+      <div id="server-status" style="font-size:11px;text-align:center;padding:5px 10px;border-radius:6px;margin-bottom:12px;display:none"></div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="a-login-tab" onclick="setAuthTab('login')">Sign in</button>
+        <button class="auth-tab" id="a-reg-tab" onclick="setAuthTab('register')">Create account</button>
+      </div>
+      <div class="auth-err" id="auth-err"></div>
+      <div id="auth-login-form">
+        <div class="frow"><label>Email</label><input type="email" id="a-email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div class="frow"><label>Password</label><input type="password" id="a-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="auth-btn" onclick="doLogin()">Sign in</button>
+        <div class="auth-hint">Demo: any email + password <strong>demo</strong></div>
+      </div>
+      <div id="auth-reg-form" style="display:none">
+        <div class="fgrid">
+          <div class="frow"><label>First name *</label><input type="text" id="a-fname" placeholder="Maria"></div>
+          <div class="frow"><label>Last name</label><input type="text" id="a-lname" placeholder="Borg"></div>
+        </div>
+        <div class="frow"><label>Email *</label><input type="email" id="a-remail" placeholder="you@example.com"></div>
+        <div class="frow"><label>Password *</label><input type="password" id="a-rpass" placeholder="Min 6 characters"></div>
+        <div class="frow"><label>Phone (optional)</label><input type="text" id="a-phone" placeholder="+356 ..."></div>
+        <button class="auth-btn" onclick="doRegister()">Create account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL SHEET -->
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightboxOnBg(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img class="lightbox-img" id="lb-img" src="" alt="">
+  <div class="lightbox-nav">
+    <button class="lightbox-btn" id="lb-prev" onclick="lightboxNav(-1)">‹</button>
+    <span class="lightbox-counter" id="lb-counter"></span>
+    <button class="lightbox-btn" id="lb-next" onclick="lightboxNav(1)">›</button>
+  </div>
+  <div class="lightbox-thumbs" id="lb-thumbs"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+// ── API config ────────────────────────────────────────────
+const API = 'http://localhost:3001/api';
+
+async function apiFetch(path, opts={}) {
+  const token = localStorage.getItem('ms_token');
+  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) };
+  const res = await fetch(API + path, { headers, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+const EMOJIS={Apartment:'🏢',Townhouse:'🏠',Villa:'🌴',Penthouse:'🌅',Farmhouse:'🪨',Maisonette:'🌿',Studio:'🛏️'};
+const COORDS={
+  'Attard':[35.8897,14.4269],
+  'Balzan':[35.8972,14.4514],
+  'Birgu (Vittoriosa)':[35.8894,14.5222],
+  'Birkirkara':[35.8972,14.4617],
+  'Birzebbuga':[35.8233,14.5247],
+  'Bormla (Cospicua)':[35.8847,14.5197],
+  'Bugibba':[35.9519,14.4142],
+  'Dingli':[35.8628,14.3836],
+  'Fgura':[35.8717,14.5131],
+  'Floriana':[35.8964,14.5028],
+  'Gharghur':[35.9228,14.4558],
+  'Ghaxaq':[35.8478,14.5186],
+  'Gudja':[35.8489,14.505],
+  'Gzira':[35.9039,14.4936],
+  'Hamrun':[35.8836,14.4892],
+  'Iklin':[35.9069,14.4578],
+  'Isla (Senglea)':[35.8864,14.5175],
+  'Kalkara':[35.8914,14.53],
+  'Kirkop':[35.8417,14.4858],
+  'Lija':[35.9019,14.4469],
+  'Luqa':[35.8567,14.4878],
+  'Marsa':[35.8758,14.4961],
+  'Marsaskala':[35.8607,14.5569],
+  'Marsaxlokk':[35.8414,14.5431],
+  'Mdina':[35.8864,14.4035],
+  'Mellieha':[35.9596,14.3614],
+  'Mgarr':[35.9183,14.3636],
+  'Mosta':[35.9089,14.4261],
+  'Mqabba':[35.8444,14.4681],
+  'Msida':[35.8994,14.4889],
+  'Mtarfa':[35.8906,14.3983],
+  'Naxxar':[35.9201,14.4464],
+  'Paola':[35.8717,14.5033],
+  'Pembroke':[35.9236,14.4728],
+  'Pieta':[35.8983,14.4986],
+  'Qormi':[35.8758,14.4706],
+  'Qrendi':[35.835,14.4578],
+  'Rabat':[35.8826,14.3994],
+  'Safi':[35.8358,14.4881],
+  'San Gwann':[35.9078,14.4722],
+  "San Pawl il-Bahar (St. Paul's Bay)":[35.9533,14.3964],
+  'Santa Lucija':[35.8675,14.5064],
+  'Santa Venera':[35.8897,14.4786],
+  'Siggiewi':[35.8539,14.4303],
+  'Sliema':[35.9121,14.5017],
+  "St. Julian's":[35.9181,14.4924],
+  'Swieqi':[35.9189,14.4833],
+  'Tarxien':[35.8667,14.5086],
+  "Ta' Xbiex":[35.9003,14.4942],
+  'Valletta':[35.8997,14.5147],
+  'Xghajra':[35.8878,14.5494],
+  'Zabbar':[35.8728,14.5369],
+  'Zebbug':[35.8728,14.4392],
+  'Zejtun':[35.8561,14.5358],
+  'Zurrieq':[35.8289,14.4775],
+  'Fontana (Gozo)':[36.0358,14.2311],
+  'Ghajnsielem (Gozo)':[36.0197,14.2836],
+  'Gharb (Gozo)':[36.0667,14.1956],
+  'Ghasri (Gozo)':[36.0622,14.2133],
+  'Ghomrima (Gozo)':[36.0619,14.2006],
+  'Kercem (Gozo)':[36.0381,14.2233],
+  'Marsalforn (Gozo)':[36.0711,14.2544],
+  'Munxar (Gozo)':[36.0272,14.2458],
+  'Nadur (Gozo)':[36.0469,14.2936],
+  'Qala (Gozo)':[36.0378,14.3167],
+  'Rabat/Victoria (Gozo)':[36.0449,14.2411],
+  'San Lawrenz (Gozo)':[36.0572,14.2044],
+  'Sannat (Gozo)':[36.0236,14.2586],
+  "Ta' Pinu (Gozo)":[36.0619,14.2181],
+  'Xaghra (Gozo)':[36.0519,14.2669],
+  'Xewkija (Gozo)':[36.0311,14.2597],
+  'Xlendi (Gozo)':[36.0281,14.2219],
+  'Zebbug (Gozo)':[36.0631,14.2378],
+  'Comino':[36.0133,14.3361],
+};
+let users=JSON.parse(localStorage.getItem('ms_users')||'[]');  // kept for local seller avatar lookup
+let listings=JSON.parse(localStorage.getItem('ms_listings')||'null');
+if(!listings){listings=[
+  {id:1,type:'rent',title:'Modern 2-bed apartment by the sea',area:'Sliema',price:1400,beds:'2',baths:'1',ptype:'Apartment',desc:'Bright and spacious apartment near the Sliema seafront promenade. Fully furnished, modern kitchen, air conditioning, large balcony with sea views. 5 min walk to all amenities.',sellerId:'demo',sellerName:'Demo User',sellerEmail:'demo@maltasooq.mt',saved:false,photos:[],ts:Date.now()-86400000*5},
+  {id:2,type:'sale',title:'Character townhouse with courtyard',area:'Valletta',price:385000,beds:'3',baths:'2',ptype:'Townhouse',desc:'Beautiful Maltese townhouse in Valletta. Exposed limestone walls, ornate balconies, private courtyard. Walking distance to Republic Street.',sellerId:'demo',sellerName:'Demo User',sellerEmail:'demo@maltasooq.mt',saved:false,photos:[],ts:Date.now()-86400000*3},
+  {id:3,type:'rent',title:'Studio with Grand Harbour views',area:'Birgu',price:850,beds:'Studio',baths:'1',ptype:'Studio',desc:'Cosy studio overlooking the Grand Harbour. Perfect for a professional. Bills include water and internet.',sellerId:'demo2',sellerName:'Anna Vella',sellerEmail:'anna@example.mt',saved:true,photos:[],ts:Date.now()-86400000*2},
+  {id:4,type:'sale',title:'Luxury penthouse — Spinola Bay',area:"St. Julian's",price:720000,beds:'4',baths:'3',ptype:'Penthouse',desc:"Exceptional penthouse with panoramic Spinola Bay views. Private rooftop pool, high-end kitchen, underground garage.",sellerId:'demo2',sellerName:'Anna Vella',sellerEmail:'anna@example.mt',saved:false,photos:[],ts:Date.now()-86400000},
+  {id:5,type:'rent',title:'2-bed maisonette with garden',area:"St. Paul's Bay",price:1100,beds:'2',baths:'1',ptype:'Maisonette',desc:"Comfortable maisonette with private garden. 5 minutes from the waterfront. Long-term tenants preferred.",sellerId:'demo',sellerName:'Demo User',sellerEmail:'demo@maltasooq.mt',saved:false,photos:[],ts:Date.now()-3600000*5},
+  {id:6,type:'sale',title:'Farmhouse for renovation — Gozo',area:'Gozo',price:195000,beds:'3',baths:'2',ptype:'Farmhouse',desc:'Traditional Gozitan farmhouse in a rural village. Excellent potential for conversion. Land included.',sellerId:'demo2',sellerName:'Anna Vella',sellerEmail:'anna@example.mt',saved:false,photos:[],ts:Date.now()-3600000*8},
+];}
+let msgs=JSON.parse(localStorage.getItem('ms_msgs')||'[]');
+let currentUser=JSON.parse(localStorage.getItem('ms_user')||'null');
+let nextId=Math.max(...listings.map(l=>l.id),6)+1;
+let nextMsgId=Math.max(...(msgs.length?msgs.map(m=>m.id):[0]),0)+1;
+let listingType='rent';
+let uploadedPhotos=[];
+let currentPage=1;
+const PAGE_SIZE=12;
+let activeThread=null;
+let afterAuthView=null;
+const isMob=()=>window.innerWidth<=640;
+
+function save(){
+  localStorage.setItem('ms_listings',JSON.stringify(listings));
+  localStorage.setItem('ms_msgs',JSON.stringify(msgs));
+  if(currentUser)localStorage.setItem('ms_user',JSON.stringify(currentUser));
+}
+
+function go(tab){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+  // desktop nav
+  document.querySelectorAll('.nav .nav-btn').forEach(b=>b.classList.remove('active'));
+  const dIdx={browse:0,map:1,messages:2,saved:3};
+  if(dIdx[tab]!==undefined)document.querySelectorAll('.nav .nav-btn')[dIdx[tab]]?.classList.add('active');
+  // mobile nav
+  ['browse','map','msgs','profile'].forEach(id=>{document.getElementById('mob-'+id)?.classList.remove('active');});
+  const mobMap={browse:'browse',map:'map',messages:'msgs',profile:'profile'};
+  if(mobMap[tab])document.getElementById('mob-'+mobMap[tab])?.classList.add('active');
+  if(tab==='post'){
+    uploadedPhotos=[];
+    const prev=document.getElementById('photo-previews');
+    if(prev)prev.innerHTML='';
+    const zone=document.getElementById('photo-zone-btn');
+    if(zone){
+      zone.style.borderColor='';
+      const p=zone.querySelector('p');
+      if(p)p.textContent='Click to upload photos';
+      zone.onclick=()=>document.getElementById('photo-input').click();
+    }
+  }
+  if(tab==='browse'){
+    const sq=document.getElementById('s-q');
+    if(sq&&document.activeElement!==sq)sq.value='';
+    renderGrid(true);
+  }
+  if(tab==='map')renderMap();
+  if(tab==='saved')renderSaved();
+  if(tab==='messages'){renderInbox();resetMsgLayout();startMsgPolling();}else{stopMsgPolling();}
+  if(tab==='profile')renderProfile();
+  if(tab==='auth')checkServerStatus();
+  window.scrollTo(0,0);
+  updateTopbar();
+}
+
+async function checkServerStatus(){
+  const el=document.getElementById('server-status');
+  if(!el)return;
+  try{
+    const r=await fetch(API+'/health',{signal:AbortSignal.timeout(2000)});
+    if(r.ok){
+      el.style.cssText='display:block;background:#d1fae5;color:#065f46;font-size:11px;text-align:center;padding:5px 10px;border-radius:6px;margin-bottom:12px';
+      el.textContent='✓ Server connected — real accounts active';
+    }else throw new Error();
+  }catch{
+    el.style.cssText='display:block;background:#fef3c7;color:#92400e;font-size:11px;text-align:center;padding:5px 10px;border-radius:6px;margin-bottom:12px';
+    el.textContent='⚠ Server offline — start the backend to use real accounts';
+  }
+}
+
+function updateTopbar(){
+  const el=document.getElementById('topbar-user');
+  if(currentUser){
+    const i=(currentUser.name||'U')[0].toUpperCase();
+    const imgHtml=currentUser.avatar?`<img src="${currentUser.avatar}" alt="">`:`${i}`;
+    el.innerHTML=`<button class="avatar-btn" onclick="go('profile')">${imgHtml}</button>`;
+    const mobIcon=document.getElementById('mob-profile-icon');
+    if(currentUser.avatar){
+      mobIcon.innerHTML=`<img src="${currentUser.avatar}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--azure)" alt="">`;
+      mobIcon.style.fontSize='0';
+    } else {
+      mobIcon.innerHTML='👤';
+      mobIcon.style.fontSize='';
+    }
+    document.getElementById('mob-profile-label').textContent=currentUser.name?.split(' ')[0]||i;
+  } else {
+    el.innerHTML=`<button class="nav-btn" onclick="go('auth')">Sign in</button>`;
+    document.getElementById('mob-profile-icon').innerHTML='👤';
+    document.getElementById('mob-profile-icon').style.fontSize='';
+    document.getElementById('mob-profile-label').textContent='Sign in';
+  }
+  const u=msgs.filter(m=>m.toId===currentUser?.id&&!m.read).length;
+  const deskEl=document.getElementById('nav-msgs-desk');
+  if(deskEl)deskEl.innerHTML='Messages'+(u?`<span class="badge">${u}</span>`:'');
+  const mobBadge=document.getElementById('mob-badge');
+  if(u>0){mobBadge.textContent=u;mobBadge.style.display='block';}else{mobBadge.style.display='none';}
+}
+
+function requireAuth(v){if(!currentUser){afterAuthView=v;go('auth');}else go(v);}
+function setAuthTab(m){
+  document.getElementById('auth-login-form').style.display=m==='login'?'block':'none';
+  document.getElementById('auth-reg-form').style.display=m==='register'?'block':'none';
+  document.getElementById('a-login-tab').className='auth-tab'+(m==='login'?' active':'');
+  document.getElementById('a-reg-tab').className='auth-tab'+(m==='register'?' active':'');
+  document.getElementById('auth-err').style.display='none';
+}
+function showErr(msg){const e=document.getElementById('auth-err');e.textContent=msg;e.style.display='block';}
+async function doLogin(){
+  const email=document.getElementById('a-email').value.trim();
+  const pass=document.getElementById('a-pass').value;
+  if(!email||!pass){showErr('Please fill in all fields.');return;}
+  const btn=document.querySelector('#auth-login-form .auth-btn');
+  btn.textContent='Signing in...';btn.disabled=true;
+  try{
+    const data=await apiFetch('/auth/login',{method:'POST',body:{email,password:pass}});
+    localStorage.setItem('ms_token',data.token);
+    currentUser=data.user;
+    // keep local users list in sync for avatar lookups
+    const idx=users.findIndex(u=>u.id===currentUser.id);
+    if(idx>-1)users[idx]=currentUser;else users.push(currentUser);
+    localStorage.setItem('ms_users',JSON.stringify(users));
+    save();updateTopbar();
+    go(afterAuthView||'browse');afterAuthView=null;
+  }catch(err){
+    showErr(err.message||'Login failed. Please try again.');
+  }finally{
+    btn.textContent='Sign in';btn.disabled=false;
+  }
+}
+async function doRegister(){
+  const fn=document.getElementById('a-fname').value.trim();
+  const ln=document.getElementById('a-lname').value.trim();
+  const email=document.getElementById('a-remail').value.trim();
+  const pass=document.getElementById('a-rpass').value;
+  const phone=document.getElementById('a-phone').value;
+  if(!fn||!email||!pass){showErr('Please fill in required fields.');return;}
+  if(pass.length<6){showErr('Password must be at least 6 characters.');return;}
+  const btn=document.querySelector('#auth-reg-form .auth-btn');
+  btn.textContent='Creating account...';btn.disabled=true;
+  try{
+    const data=await apiFetch('/auth/register',{method:'POST',body:{firstName:fn,lastName:ln,email,password:pass,phone}});
+    localStorage.setItem('ms_token',data.token);
+    currentUser=data.user;
+    const idx=users.findIndex(u=>u.id===currentUser.id);
+    if(idx>-1)users[idx]=currentUser;else users.push(currentUser);
+    localStorage.setItem('ms_users',JSON.stringify(users));
+    save();updateTopbar();
+    go(afterAuthView||'browse');afterAuthView=null;
+  }catch(err){
+    showErr(err.message||'Registration failed. Please try again.');
+  }finally{
+    btn.textContent='Create account';btn.disabled=false;
+  }
+}
+function logout(){
+  currentUser=null;
+  localStorage.removeItem('ms_user');
+  localStorage.removeItem('ms_token');
+  updateTopbar();go('browse');
+}
+
+function fmt(p,t){return'€'+p.toLocaleString()+(t==='rent'?'/mo':'');}
+function cardHTML(l){
+  const bg=l.type==='rent'?'#EAF4FB':'#FAEEE8';
+  const img=l.photos&&l.photos.length
+    ?`<img class="l-img" src="${l.photos[0]}" alt="${l.title}" onerror="this.parentElement.innerHTML=defaultImgHTML('${l.ptype}','160px')">`
+    :`<div class="l-img-ph" style="background:${bg};height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+        <span style="font-size:36px;opacity:0.4">${EMOJIS[l.ptype]||'🏡'}</span>
+        <span style="font-size:10px;color:var(--text-3);letter-spacing:0.5px;text-transform:uppercase">No photo</span>
+      </div>`;
+  const newBadge=isNew(l.ts)?`<span class="l-badge b-new" style="position:static">New</span>`:'';
+  return`<div class="l-card" onclick="openDetail('${l.id}')">
+    ${img}
+    <div class="l-badges">
+      <span class="l-badge ${l.type==='rent'?'b-rent':'b-sale'}" style="position:static">${l.type==='rent'?'Rent':'Sale'}</span>
+      ${newBadge}
+    </div>
+    <button class="fav-btn ${l.saved?'on':''}" onclick="toggleFav(event,'${l.id}')">${l.saved?'❤️':'🤍'}</button>
+    <div class="l-body">
+      <div class="l-price">${fmt(l.price,l.type)} <span>${l.ptype}</span></div>
+      <div class="l-sub">${l.title}</div>
+      <div class="l-loc">📍 ${l.area}, Malta</div>
+      <div class="l-tags"><span class="tag">${l.beds==='Studio'?'Studio':l.beds+' bed'+(parseInt(l.beds)>1?'s':'')}</span><span class="tag">${l.baths} bath</span></div>
+    </div>
+  </div>`;
+}
+function getFiltered(){
+  const q=(document.getElementById('s-q').value||'').toLowerCase();
+  const ft=document.getElementById('s-type').value;
+  const fa=document.getElementById('s-area').value;
+  const fb=document.getElementById('s-beds').value;
+  const fp=parseInt(document.getElementById('s-price').value)||0;
+  return listings.filter(l=>{
+    if(ft&&l.type!==ft)return false;
+    if(fa&&l.area!==fa)return false;
+    if(fb){
+      if(fb==='3'&&l.beds!=='Studio'&&parseInt(l.beds)<3)return false;
+      if(fb!=='3'&&l.beds!==fb)return false;
+    }
+    if(fp&&l.price>fp)return false;
+    if(q&&!l.title.toLowerCase().includes(q)&&!l.area.toLowerCase().includes(q)&&!l.ptype.toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function renderGrid(resetPage){
+  if(resetPage)currentPage=1;
+  const filtered=getFiltered();
+  const total=filtered.length;
+  const totalPages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+  if(currentPage>totalPages)currentPage=totalPages;
+  const start=(currentPage-1)*PAGE_SIZE;
+  const pageItems=filtered.slice(start,start+PAGE_SIZE);
+
+  // Grid
+  const grid=document.getElementById('grid');
+  grid.innerHTML=pageItems.length
+    ?pageItems.map(cardHTML).join('')
+    :'<div class="empty">No properties found — try adjusting filters.</div>';
+
+  // Info line
+  const info=document.getElementById('pg-info');
+  if(info&&total>0){
+    info.textContent=`Showing ${start+1}–${Math.min(start+PAGE_SIZE,total)} of ${total} propert${total===1?'y':'ies'}`;
+  } else if(info){
+    info.textContent='';
+  }
+
+  // Pagination controls
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages){
+  const pg=document.getElementById('pagination');
+  if(!pg)return;
+  if(totalPages<=1){pg.innerHTML='';return;}
+
+  const pages=[];
+  // Always show first, last, current and neighbours
+  const show=new Set([1,totalPages,currentPage,currentPage-1,currentPage+1].filter(p=>p>=1&&p<=totalPages));
+  const sorted=[...show].sort((a,b)=>a-b);
+
+  let html='<div class="pagination">';
+  // Prev button
+  html+=`<button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+
+  let prev=0;
+  for(const p of sorted){
+    if(p-prev>1)html+=`<span class="pg-ellipsis">…</span>`;
+    html+=`<button class="pg-btn${p===currentPage?' active':''}" onclick="goPage(${p})">${p}</button>`;
+    prev=p;
+  }
+
+  // Next button
+  html+=`<button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+  html+='</div>';
+  pg.innerHTML=html;
+}
+
+function goPage(p){
+  const filtered=getFiltered();
+  const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+  if(p<1||p>totalPages)return;
+  currentPage=p;
+  renderGrid();
+  // Scroll to top of grid smoothly
+  const grid=document.getElementById('grid');
+  if(grid)grid.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderSaved(){const s=listings.filter(l=>l.saved);document.getElementById('saved-grid').innerHTML=s.length?s.map(cardHTML).join(''):'<div class="empty">No saved properties yet.<br>Tap 🤍 on any listing to save it.</div>';}
+function toggleFav(e,id){e.stopPropagation();const l=listings.find(x=>String(x.id)===String(id));if(l)l.saved=!l.saved;save();const av=document.querySelector('.view.active').id;if(av==='view-browse')renderGrid();else if(av==='view-saved')renderSaved();}
+
+function openDetail(id){
+  const l=listings.find(x=>String(x.id)===String(id));if(!l){console.warn('Listing not found:',id,listings.map(l=>l.id));return;}
+  const bg=l.type==='rent'?'#EAF4FB':'#FAEEE8';
+  const hasPhotos=l.photos&&l.photos.length>0;
+  const mainPhotoEl=hasPhotos
+    ?`<img class="m-img m-img-zoomable" id="m-main-photo" src="${l.photos[0]}" alt="${l.title}" style="width:100%;height:220px;object-fit:cover;display:block" onclick="openLightbox(${JSON.stringify(l.photos).replace(/"/g,"'")},0)">`
+    :`<div class="default-img-ph"><span class="di-icon">${EMOJIS[l.ptype]||'🏡'}</span><span class="di-label">No photos added</span></div>`;
+  const imgEl=mainPhotoEl;
+  const newTag=isNew(l.ts)?`<span class="l-badge b-new" style="position:static;margin-left:6px">New</span>`:'';
+  const gallery=hasPhotos&&l.photos.length>1
+    ?`<div class="m-gallery">${l.photos.map((p,i)=>`<img class="m-thumb${i===0?' active':''}" src="${p}" onclick="switchModalPhoto(this,'${p}',${JSON.stringify(l.photos).replace(/"/g,"'")},${i})" alt="Photo ${i+1}">`).join('')}</div>`
+    :'';
+  const isOwn=currentUser&&currentUser.id===l.sellerId;
+  const sellerUser=users.find(u=>u.id===l.sellerId);
+  const sellerAvatarHtml=sellerUser&&sellerUser.avatar
+    ? `<img src="${sellerUser.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`
+    : (l.sellerName||'?')[0].toUpperCase();
+  const msgBtn=!isOwn?`<button class="m-btn primary" onclick="startMsg('${l.id}');closeOverlay()">💬 Message seller</button>`:'';
+  document.getElementById('modal').innerHTML=`
+    <div style="position:relative">
+      ${imgEl}
+      <button class="modal-close" onclick="closeOverlay()">✕</button>
+    </div>
+    ${gallery}
+    <div class="m-body">
+      <div style="display:flex;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:4px">
+        <span class="l-badge ${l.type==='rent'?'b-rent':'b-sale'}" style="position:static;display:inline-block">${l.type==='rent'?'For Rent':'For Sale'}</span>
+        ${newTag}
+      </div>
+      <div class="m-price">${fmt(l.price,l.type)}</div>
+      <div class="m-title">${l.title}</div>
+      <div class="m-loc">📍 ${l.area}, Malta</div>
+      <div class="specs">
+        <div class="spec"><div class="spec-v">${l.beds}</div><div class="spec-l">Beds</div></div>
+        <div class="spec"><div class="spec-v">${l.baths}</div><div class="spec-l">Baths</div></div>
+        <div class="spec"><div class="spec-v">${l.ptype}</div><div class="spec-l">Type</div></div>
+      </div>
+      <div class="m-desc">${l.desc||'No description.'}</div>
+      <div class="m-seller">
+        <div class="m-seller-av" style="${sellerUser&&sellerUser.avatar?'background:transparent;padding:0;overflow:hidden':''}">${sellerAvatarHtml}</div>
+        <div><div class="m-seller-name">${l.sellerName}</div><div class="m-seller-sub">Listed ${new Date(l.ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div></div>
+      </div>
+      <div class="m-btns">
+        <button class="m-btn ${l.saved?'saved-btn':''}" id="dfav" onclick="toggleFav({stopPropagation:()=>{}},'${l.id}');this.className='m-btn '+(listings.find(x=>x.id==='${l.id}').saved?'saved-btn':'');this.textContent=listings.find(x=>x.id==='${l.id}').saved?'❤️ Saved':'🤍 Save'">${l.saved?'❤️ Saved':'🤍 Save'}</button>
+        ${msgBtn}
+        ${isOwn?'<span class="tag" style="padding:10px 12px">Your listing</span>':''}
+      </div>
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeOverlay(e){
+  if(!e||e.target===document.getElementById('overlay')){
+    document.getElementById('overlay').classList.remove('open');
+    document.body.style.overflow='';
+  }
+}
+
+let leafletMap=null;let leafletMarkers=[];let mapInitTried=false;
+
+function renderMap(){
+  const container=document.getElementById('leaflet-map');
+  if(typeof L==='undefined'){
+    container.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;font-family:var(--font-body);color:var(--text-2)">
+      <div style="font-size:36px">🗺️</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text)">Map requires internet connection</div>
+      <div style="font-size:13px;text-align:center;max-width:280px;line-height:1.6">Open via Live Server in VS Code and make sure you're connected to the internet.</div>
+      <button onclick="location.reload()" style="margin-top:4px;padding:8px 18px;background:var(--azure-dark);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-family:var(--font-body)">Retry</button>
+    </div>`;
+    return;
+  }
+  if(!leafletMap){
+    leafletMap=L.map('leaflet-map',{zoomControl:true,attributionControl:true}).setView([35.9375,14.3754],11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      attribution:'© <a href="https://openstreetmap.org" target="_blank">OpenStreetMap</a>',
+      maxZoom:19
+    }).addTo(leafletMap);
+  }
+  // Always clear and re-add all markers so new listings appear immediately
+  leafletMarkers.forEach(m=>leafletMap.removeLayer(m));
+  leafletMarkers=[];
+
+  listings.forEach(l=>{
+    // Try exact match first, then case-insensitive fuzzy match
+    let c=COORDS[l.area];
+    if(!c){
+      const areaLower=l.area.toLowerCase();
+      const fuzzyKey=Object.keys(COORDS).find(k=>k.toLowerCase()===areaLower||k.toLowerCase().includes(areaLower)||areaLower.includes(k.toLowerCase()));
+      if(fuzzyKey)c=COORDS[fuzzyKey];
+    }
+    if(!c){console.warn('No coordinates for area:',l.area);return;}
+    const col=l.type==='rent'?'#2E86C1':'#C0622A';
+    const colLight=l.type==='rent'?'#EAF4FB':'#FAEEE8';
+    const hasPhoto=l.photos&&l.photos.length>0;
+    const thumb=hasPhoto?l.photos[0]:'';
+    const emoji=({Apartment:'🏢',Townhouse:'🏠',Villa:'🌴',Penthouse:'🌅',Farmhouse:'🪨',Maisonette:'🌿',Studio:'🛏️'})[l.ptype]||'🏡';
+
+    /* Pin: photo thumbnail if available, else emoji */
+    const pinInner=hasPhoto
+      ? `<img src="${thumb}" style="width:100%;height:100%;object-fit:cover;border-radius:50% 50% 50% 0;display:block" alt="">`
+      : `<span style="transform:rotate(45deg);font-size:18px;display:flex;align-items:center;justify-content:center;width:100%;height:100%">${emoji}</span>`;
+
+    const icon=L.divIcon({
+      className:'',
+      html:`<div style="
+        width:44px;height:44px;
+        border-radius:50% 50% 50% 0;
+        transform:rotate(-45deg);
+        background:${hasPhoto?'transparent':colLight};
+        border:3px solid ${col};
+        box-shadow:0 3px 10px rgba(0,0,0,0.25);
+        overflow:hidden;
+        display:flex;align-items:center;justify-content:center;
+      ">${pinInner}</div>
+      <div style="
+        position:absolute;bottom:-3px;right:-4px;
+        background:${col};color:#fff;
+        font-size:9px;font-weight:700;
+        padding:2px 5px;border-radius:8px;
+        font-family:Inter,sans-serif;
+        box-shadow:0 1px 3px rgba(0,0,0,0.2);
+        white-space:nowrap;
+      ">${fmt(l.price,l.type)}</div>`,
+      iconSize:[44,44],
+      iconAnchor:[22,44],
+      popupAnchor:[0,-48]
+    });
+
+    const marker=L.marker(c,{icon}).addTo(leafletMap);
+
+    /* Popup: photo banner + details */
+    const popupPhotoHtml=hasPhoto
+      ? `<img src="${thumb}" style="width:100%;height:120px;object-fit:cover;border-radius:8px 8px 0 0;display:block;margin:-12px -12px 10px -12px;width:calc(100% + 24px)" alt="">`
+      : `<div style="width:calc(100%+24px);height:80px;background:${colLight};border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center;font-size:32px;margin:-12px -12px 10px -12px;width:calc(100% + 24px)">${emoji}</div>`;
+
+    const bedsLabel=l.beds==='Studio'?'Studio':l.beds+' bed'+(parseInt(l.beds)>1?'s':'');
+
+    marker.bindPopup(`
+      <div style="font-family:Inter,sans-serif;width:220px;margin:-1px">
+        ${popupPhotoHtml}
+        <div style="padding:0 2px">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+            <span style="background:${colLight};color:${col};font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px">${l.type==='rent'?'Rent':'Sale'}</span>
+            <span style="font-size:9px;color:#9A9590">${l.ptype}</span>
+          </div>
+          <div style="font-family:'Playfair Display',serif;font-size:16px;color:#1A5276;font-weight:600;line-height:1.2">${fmt(l.price,l.type)}</div>
+          <div style="font-size:12px;color:#3a3a3a;margin-top:3px;font-weight:500">${l.title}</div>
+          <div style="font-size:11px;color:#9A9590;margin-top:3px;display:flex;gap:8px">
+            <span>📍 ${l.area}</span>
+            <span>🛏 ${bedsLabel}</span>
+            <span>🚿 ${l.baths}</span>
+          </div>
+          <button onclick="openDetail('${l.id}')" style="margin-top:10px;width:100%;padding:8px;background:#1A5276;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif">View listing →</button>
+        </div>
+      </div>
+    `,{maxWidth:244,className:'ms-popup'});
+
+    leafletMarkers.push(marker);
+  });
+
+  /* inject popup CSS once */
+  if(!document.getElementById('ms-popup-style')){
+    const s=document.createElement('style');
+    s.id='ms-popup-style';
+    s.textContent=`.ms-popup .leaflet-popup-content-wrapper{padding:12px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,0.15);border:1px solid rgba(0,0,0,0.08)}.ms-popup .leaflet-popup-content{margin:0}.ms-popup .leaflet-popup-tip-container{margin-top:-1px}`;
+    document.head.appendChild(s);
+  }
+
+  setTimeout(()=>{if(leafletMap)leafletMap.invalidateSize();},150);
+}
+
+/* Messages — mobile: show list first, then chat on thread open */
+let msgPollInterval=null;
+
+function resetMsgLayout(){
+  if(!isMob())return;
+  document.getElementById('thread-list').classList.remove('hidden');
+  document.getElementById('chat-area').classList.add('hidden');
+}
+function showChat(){
+  if(!isMob())return;
+  document.getElementById('thread-list').classList.add('hidden');
+  document.getElementById('chat-area').classList.remove('hidden');
+}
+
+function startMsgPolling(){
+  stopMsgPolling();
+  if(!currentUser||!localStorage.getItem('ms_token'))return;
+  msgPollInterval=setInterval(async()=>{
+    const view=document.querySelector('.view.active');
+    if(!view||view.id!=='view-messages')return;
+    try{
+      const backendMsgs=await apiFetch('/messages');
+      if(!backendMsgs||!Array.isArray(backendMsgs))return;
+      const localIds=new Set(msgs.map(m=>String(m.id)));
+      let added=0;
+      backendMsgs.forEach(m=>{
+        if(!localIds.has(String(m.id))){msgs.push(m);added++;}
+      });
+      if(added>0){
+        save();updateTopbar();
+        const tl=document.getElementById('thread-list');
+        const threads=getThreads();
+        if(tl&&threads.length)tl.innerHTML=buildThreadListHTML(threads);
+        // If a thread is open, refresh it
+        if(activeThread){
+          const t=threads.find(x=>x.key===activeThread);
+          if(t){
+            const ml=document.getElementById('msgs-list');
+            const wasAtBottom=ml&&(ml.scrollHeight-ml.scrollTop-ml.clientHeight<60);
+            const msgList=document.getElementById('msgs-list');
+            if(msgList){
+              msgList.innerHTML=t.msgs.map(m=>`<div><div class="msg ${m.fromId===currentUser.id?'me':'them'}">${m.text}<div class="msg-time">${new Date(m.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div></div></div>`).join('');
+              if(wasAtBottom)msgList.scrollTop=msgList.scrollHeight;
+            }
+          }
+        }
+      }
+    }catch(e){}
+  },8000);
+}
+
+function stopMsgPolling(){
+  if(msgPollInterval){clearInterval(msgPollInterval);msgPollInterval=null;}
+}
+
+function threadKey(uid,lid){return`thread_${[String(uid),String(lid)].sort().join('_')}_l${String(lid)}`;}
+function getThreads(){
+  if(!currentUser)return[];
+  const seen={},threads=[];
+  msgs.forEach(m=>{
+    if(m.fromId!==currentUser.id&&m.toId!==currentUser.id)return;
+    if(!seen[m.threadKey]){
+      seen[m.threadKey]=true;
+      threads.push({key:m.threadKey,listing:listings.find(l=>l.id===m.listingId)||listings.find(l=>String(l.id)===String(m.listingId)),otherId:m.fromId===currentUser.id?m.toId:m.fromId,otherName:m.fromId===currentUser.id?m.toName:m.fromName,msgs:[]});
+    }
+    threads.find(t=>t.key===m.threadKey).msgs.push(m);
+  });
+  return threads;
+}
+
+function buildThreadListHTML(threads){
+  return threads.map(t=>{
+    const last=t.msgs[t.msgs.length-1];
+    const unread=t.msgs.filter(m=>m.toId===currentUser.id&&!m.read).length;
+    return`<div class="thread-item${activeThread===t.key?' active':''}" onclick="openThread('${t.key}')">
+      <div class="thread-head">
+        <div class="thread-av">${(t.otherName||'?')[0].toUpperCase()}</div>
+        <div style="flex:1;min-width:0"><div class="thread-name">${t.otherName}</div></div>
+        ${unread?'<div class="unread-dot"></div>':''}
+      </div>
+      <div class="thread-prop">${t.listing?t.listing.title:'(deleted listing)'}</div>
+      <div class="thread-prev">${last?last.text:''}</div>
+    </div>`;
+  }).join('');
+}
+
+async function renderInbox(){
+  const tl=document.getElementById('thread-list');
+  const ca=document.getElementById('chat-area');
+  if(!currentUser){
+    tl.innerHTML='<div style="padding:14px;font-size:13px;color:var(--text-2)">Sign in to view messages.</div>';
+    ca.innerHTML='<div class="no-thread">Sign in to message sellers</div>';
+    return;
+  }
+
+  // Step 1: render immediately with local data
+  const localThreads=getThreads();
+  if(localThreads.length){
+    tl.innerHTML=buildThreadListHTML(localThreads);
+    if(activeThread&&!isMob())openThread(activeThread);
+    else if(!isMob())ca.innerHTML='<div class="no-thread">Select a conversation</div>';
+  } else {
+    tl.innerHTML='<div style="padding:14px;font-size:13px;color:var(--text-2)">No conversations yet.<br><br>Browse a listing and tap Message to start chatting.</div>';
+    ca.innerHTML='<div class="no-thread">No messages yet</div>';
+  }
+
+  // Step 2: fetch from backend and update
+  if(localStorage.getItem('ms_token')){
+    try{
+      const backendMsgs=await apiFetch('/messages');
+      if(backendMsgs&&Array.isArray(backendMsgs)){
+        const localIds=new Set(msgs.map(m=>String(m.id)));
+        let added=0;
+        backendMsgs.forEach(m=>{
+          if(!localIds.has(String(m.id))){
+            msgs.push(m);
+            added++;
+          }
+        });
+        if(added>0){
+          save();
+          // Re-render with new messages
+          const updated=getThreads();
+          if(updated.length){
+            tl.innerHTML=buildThreadListHTML(updated);
+            updateTopbar();
+            if(activeThread&&!isMob())openThread(activeThread);
+          }
+        }
+      }
+    }catch(e){console.warn('Could not load messages from backend:',e.message);}
+  }
+}
+
+function openThread(key){
+  activeThread=key;
+  const threads=getThreads();
+  const t=threads.find(x=>x.key===key);
+  if(!t){renderInbox();return;}
+  t.msgs.forEach(m=>{if(m.toId===currentUser.id)m.read=true;});
+  save();updateTopbar();
+  if(localStorage.getItem('ms_token')){
+    apiFetch('/messages/read',{method:'PATCH',body:{threadKey:key}}).catch(()=>{});
+  }
+  document.querySelectorAll('.thread-item').forEach(el=>el.classList.toggle('active',el.getAttribute('onclick')===`openThread('${key}')`));
+  showChat();
+  const ca=document.getElementById('chat-area');
+  const listingTitle=t.listing?t.listing.title:'(deleted listing)';
+  ca.innerHTML=`<div class="chat-header">
+    <button class="chat-back" onclick="resetMsgLayout()">←</button>
+    <div style="flex:1;min-width:0">
+      <div class="chat-header-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.otherName}</div>
+      <div class="chat-header-prop" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${listingTitle}</div>
+    </div>
+    ${t.listing?`<button onclick="openDetail('${t.listing.id}');closeOverlay()" style="flex-shrink:0;background:var(--azure-light);color:var(--azure-dark);border:none;border-radius:var(--radius);font-size:11px;padding:4px 8px;cursor:pointer;font-family:var(--font-body);margin-left:8px">View listing</button>`:''}
+  </div>
+  <div class="messages-list" id="msgs-list">
+    ${t.msgs.length===0?'<div style="text-align:center;color:var(--text-3);font-size:13px;padding:20px;font-style:italic">No messages yet</div>':''}
+    ${t.msgs.map(m=>`<div>
+      <div class="msg ${m.fromId===currentUser.id?'me':'them'}">
+        ${m.text}
+        <div class="msg-time">${new Date(m.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+    </div>`).join('')}
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-in" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()" autocomplete="off">
+    <button class="send-btn" onclick="sendMsg()">Send</button>
+  </div>`;
+  const ml=document.getElementById('msgs-list');
+  if(ml)ml.scrollTop=ml.scrollHeight;
+}
+
+async function sendMsg(){
+  if(!currentUser)return;
+  const inp=document.getElementById('chat-in');
+  const text=inp.value.trim();if(!text)return;
+  const threads=getThreads();
+  const t=threads.find(x=>x.key===activeThread);if(!t)return;
+  inp.value='';
+  const newMsg={
+    id:'m_'+Date.now(),
+    threadKey:activeThread,
+    fromId:currentUser.id,fromName:currentUser.name,
+    toId:t.otherId,toName:t.otherName,
+    listingId:t.listing?t.listing.id:null,
+    text,ts:Date.now(),read:false
+  };
+  msgs.push(newMsg);save();
+  openThread(activeThread);updateTopbar();
+  // send to backend
+  try{
+    await apiFetch('/messages',{method:'POST',body:{
+      toId:t.otherId,listingId:t.listing?t.listing.id:null,
+      text,threadKey:activeThread
+    }});
+  }catch(e){console.warn('Message not synced to backend:',e.message);}
+}
+
+async function startMsg(listingId){
+  if(!currentUser){afterAuthView='messages';go('auth');return;}
+  const l=listings.find(x=>x.id===listingId||String(x.id)===String(listingId));
+  if(!l)return;
+  if(l.sellerId===currentUser.id){alert('This is your own listing.');return;}
+  const key=threadKey(currentUser.id,listingId);
+  if(!msgs.find(m=>m.threadKey===key)){
+    const introText=`Hi! I'm interested in "${l.title}". Is it still available?`;
+    const newMsg={id:'m_'+Date.now(),threadKey:key,fromId:currentUser.id,fromName:currentUser.name,toId:l.sellerId,toName:l.sellerName,listingId,text:introText,ts:Date.now(),read:false};
+    msgs.push(newMsg);save();
+    try{
+      await apiFetch('/messages',{method:'POST',body:{toId:l.sellerId,listingId,text:introText,threadKey:key}});
+    }catch(e){console.warn('Intro message not synced:',e.message);}
+  }
+  activeThread=key;
+  go('messages');
+  setTimeout(()=>openThread(key),80);
+}
+
+function setListType(t){listingType=t;document.getElementById('t-rent').className='type-opt'+(t==='rent'?' rent':'');document.getElementById('t-sale').className='type-opt'+(t==='sale'?' sale':'');}
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+function isNew(ts){ return ts && (Date.now() - ts) < ONE_WEEK_MS; }
+
+function defaultImgHTML(ptype,h){
+  const e=({Apartment:'🏢',Townhouse:'🏠',Villa:'🌴',Penthouse:'🌅',Farmhouse:'🪨',Maisonette:'🌿',Studio:'🛏️'})[ptype]||'🏡';
+  return`<div style="height:${h||'160px'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--parchment)"><span style="font-size:36px;opacity:0.4">${e}</span><span style="font-size:10px;color:var(--text-3);letter-spacing:0.5px;text-transform:uppercase">No photo</span></div>`;
+}
+
+let currentLightboxPhotos=[];
+let currentLightboxIdx=0;
+
+function switchModalPhoto(el,src,photos,idx){
+  const main=document.getElementById('m-main-photo');
+  if(main){
+    main.src=src;
+    main.onclick=()=>openLightbox(photos,idx);
+  }
+  document.querySelectorAll('.m-thumb').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function openLightbox(photos,startIdx){
+  currentLightboxPhotos=Array.isArray(photos)?photos:[photos];
+  currentLightboxIdx=startIdx||0;
+  renderLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function renderLightbox(){
+  const img=document.getElementById('lb-img');
+  const counter=document.getElementById('lb-counter');
+  const prev=document.getElementById('lb-prev');
+  const next=document.getElementById('lb-next');
+  const thumbs=document.getElementById('lb-thumbs');
+  img.src=currentLightboxPhotos[currentLightboxIdx];
+  counter.textContent=(currentLightboxIdx+1)+' / '+currentLightboxPhotos.length;
+  prev.disabled=currentLightboxIdx===0;
+  next.disabled=currentLightboxIdx===currentLightboxPhotos.length-1;
+  thumbs.innerHTML=currentLightboxPhotos.length>1
+    ?currentLightboxPhotos.map((p,i)=>`<img class="lightbox-thumb${i===currentLightboxIdx?' active':''}" src="${p}" onclick="lightboxGoTo(${i})" alt="">`).join('')
+    :'';
+}
+
+function lightboxNav(dir){
+  const newIdx=currentLightboxIdx+dir;
+  if(newIdx<0||newIdx>=currentLightboxPhotos.length)return;
+  currentLightboxIdx=newIdx;
+  renderLightbox();
+}
+
+function lightboxGoTo(idx){
+  currentLightboxIdx=idx;
+  renderLightbox();
+}
+
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+function closeLightboxOnBg(e){
+  if(e.target===document.getElementById('lightbox'))closeLightbox();
+}
+
+// keyboard nav for lightbox
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lightbox').classList.contains('open'))return;
+  if(e.key==='ArrowRight')lightboxNav(1);
+  if(e.key==='ArrowLeft')lightboxNav(-1);
+  if(e.key==='Escape')closeLightbox();
+});
+
+function handlePhotos(e){
+  const newFiles=Array.from(e.target.files);
+  if(!newFiles.length)return;
+  const remaining=5-uploadedPhotos.length;
+  if(remaining<=0){alert('Maximum 5 photos allowed. Remove some first.');return;}
+  const toLoad=newFiles.slice(0,remaining);
+  const prev=document.getElementById('photo-previews');
+  let loaded=0;
+  toLoad.forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      uploadedPhotos.push(ev.target.result);
+      loaded++;
+      if(loaded===toLoad.length) renderPhotoPreviews();
+    };
+    r.onerror=()=>{loaded++; if(loaded===toLoad.length) renderPhotoPreviews();};
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+}
+
+function renderPhotoPreviews(){
+  const prev=document.getElementById('photo-previews');
+  const zone=document.getElementById('photo-zone-btn');
+  prev.innerHTML='';
+  uploadedPhotos.forEach((src,i)=>{
+    const wrap=document.createElement('div');
+    wrap.className='photo-preview-wrap';
+    wrap.innerHTML=`<img class="photo-preview" src="${src}" alt="Photo ${i+1}">
+      ${i===0?'<div class="photo-preview-main">Cover</div>':''}
+      <button class="photo-preview-del" onclick="removePhoto(${i})" title="Remove">×</button>`;
+    prev.appendChild(wrap);
+  });
+  if(zone){
+    zone.style.borderColor=uploadedPhotos.length?'var(--azure)':'';
+    const p=zone.querySelector('p');
+    if(p)p.textContent=uploadedPhotos.length
+      ? uploadedPhotos.length+' photo'+(uploadedPhotos.length>1?'s':'')+' — tap to add more'
+      : 'Click to upload photos';
+  }
+}
+
+function removePhoto(idx){
+  uploadedPhotos.splice(idx,1);
+  renderPhotoPreviews();
+}
+async function submitListing(){
+  if(!currentUser){requireAuth('post');return;}
+  const title=document.getElementById('p-title').value.trim();
+  const price=parseInt(document.getElementById('p-price').value);
+  const area=document.getElementById('p-area').value;
+  if(!title||!price||!area){alert('Please fill in title, price, and area.');return;}
+  const ptype=document.getElementById('p-ptype').value;
+  const payload={
+    type:listingType,title,area,price,
+    beds:document.getElementById('p-beds').value,
+    baths:document.getElementById('p-baths').value,
+    ptype,
+    desc:document.getElementById('p-desc').value,
+    photos:[...uploadedPhotos]
+  };
+  const btn=document.querySelector('.submit-btn');
+  btn.textContent='Publishing...';btn.disabled=true;
+  try{
+    // Try backend first
+    const saved_listing=await apiFetch('/listings',{method:'POST',body:payload});
+    saved_listing.saved=false;
+    listings.unshift(saved_listing);
+  }catch(err){
+    // Fallback to local if backend unavailable
+    console.warn('Backend unavailable, saving locally:',err.message);
+    listings.unshift({
+      id:'l_'+Date.now(),
+      ...payload,
+      sellerId:currentUser.id,
+      sellerName:currentUser.name,
+      sellerEmail:currentUser.email,
+      sellerAvatar:currentUser.avatar||null,
+      saved:false,
+      ts:Date.now()
+    });
+  }
+  save();
+  uploadedPhotos=[];
+  document.getElementById('photo-previews').innerHTML='';
+  ['p-title','p-price','p-desc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('p-area').value='';
+  document.getElementById('photo-zone-btn').style.borderColor='';
+  document.getElementById('photo-zone-btn').querySelector('p').textContent='Click to upload photos';
+  btn.textContent='Publish listing';btn.disabled=false;
+  const ok=document.getElementById('post-ok');
+  ok.style.display='block';
+  currentPage=1;
+  // Refresh map markers if map was already opened
+  if(leafletMap)renderMap();
+  setTimeout(()=>{ok.style.display='none';go('browse');},1500);
+}
+function uploadAvatar(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=async ev=>{
+    const avatar=ev.target.result;
+    currentUser.avatar=avatar;
+    const idx=users.findIndex(u=>u.id===currentUser.id);
+    if(idx>-1)users[idx]=currentUser;
+    localStorage.setItem('ms_users',JSON.stringify(users));
+    save();renderProfile();updateTopbar();
+    // sync to backend if logged in with real account
+    if(localStorage.getItem('ms_token')){
+      try{ await apiFetch('/auth/profile',{method:'PATCH',body:{avatar}}); }
+      catch(err){ console.warn('Avatar sync failed:',err.message); }
+    }
+  };
+  r.readAsDataURL(file);
+}
+
+function renderProfile(){
+  if(!currentUser){go('auth');return;}
+  const av=document.getElementById('p-av');
+  if(currentUser.avatar){
+    av.innerHTML=`<img src="${currentUser.avatar}" alt="Profile photo">`;
+    av.style.background='transparent';
+  } else {
+    av.innerHTML=(currentUser.name||'U')[0].toUpperCase();
+    av.style.background='';
+  }
+  document.getElementById('p-name').textContent=currentUser.name||'';
+  document.getElementById('p-email').textContent=currentUser.email||'';
+  document.getElementById('p-joined').textContent='Member since '+(currentUser.joined||'');
+  const myL=listings.filter(l=>l.sellerId===currentUser.id);
+  document.getElementById('s-listings').textContent=myL.length;
+  document.getElementById('s-saved').textContent=listings.filter(l=>l.saved).length;
+  document.getElementById('s-msgs').textContent=getThreads().length;
+  document.getElementById('my-listings-wrap').innerHTML=myL.length?myL.map(l=>`
+    <div class="my-listing-row">
+      <div class="my-listing-thumb" style="background:${l.type==='rent'?'#EAF4FB':'#FAEEE8'};border-radius:6px;overflow:hidden;width:54px;height:40px;flex-shrink:0">
+        ${l.photos&&l.photos.length
+          ?`<img src="${l.photos[0]}" style="width:100%;height:100%;object-fit:cover" alt="">`
+          :`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:18px">${EMOJIS[l.ptype]||'🏡'}</div>`}
+      </div>
+      <div style="flex:1;min-width:0;cursor:pointer" onclick="openDetail('${l.id}')">
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.title}</div>
+        <div style="font-size:12px;color:var(--text-2)">${fmt(l.price,l.type)} · ${l.area}</div>
+      </div>
+      <span class="l-badge ${l.type==='rent'?'b-rent':'b-sale'}" style="position:static;margin-right:6px">${l.type==='rent'?'Rent':'Sale'}</span>
+      <button class="del-listing-btn" onclick="confirmDeleteListing('${l.id}',event)">Delete</button>
+    </div>`).join(''):'<div style="font-size:13px;color:var(--text-3);padding:6px 0;font-style:italic">No listings yet. Post your first property!</div>';
+}
+
+async function confirmDeleteListing(id, e){
+  e.stopPropagation();
+  if(!confirm('Delete this listing? This cannot be undone.'))return;
+  await deleteListing(id);
+}
+
+async function deleteListing(id){
+  // Remove from local
+  const idx=listings.findIndex(l=>String(l.id)===String(id));
+  if(idx>-1)listings.splice(idx,1);
+  save();
+  // Remove from backend
+  try{
+    await apiFetch('/listings/'+id,{method:'DELETE'});
+  }catch(e){
+    console.warn('Could not delete from backend:',e.message);
+  }
+  renderProfile();
+  renderGrid();
+  if(leafletMap)renderMap();
+}
+// Immediately clear search to beat browser autofill
+(function(){
+  const clear=()=>{const el=document.getElementById('s-q');if(el)el.value='';};
+  clear();
+  setTimeout(clear,100);
+  setTimeout(clear,400);
+  setTimeout(clear,1000);
+})();
+
+// Restore session + load listings from backend on page load
+(async()=>{
+  // 1. Restore auth session
+  const token=localStorage.getItem('ms_token');
+  if(token&&!currentUser){
+    try{
+      const data=await apiFetch('/auth/me');
+      currentUser=data.user;
+      const idx=users.findIndex(u=>u.id===currentUser.id);
+      if(idx>-1)users[idx]=currentUser;else users.push(currentUser);
+      localStorage.setItem('ms_users',JSON.stringify(users));
+      localStorage.setItem('ms_user',JSON.stringify(currentUser));
+    }catch{
+      localStorage.removeItem('ms_token');
+      localStorage.removeItem('ms_user');
+      currentUser=null;
+    }
+  }
+
+  // 2. Load listings from backend (merge with local)
+  try{
+    const backendListings=await apiFetch('/listings');
+    if(backendListings&&backendListings.length>0){
+      // Merge: keep local saved flags, add backend listings
+      const localById={};
+      listings.forEach(l=>{localById[l.id]=l;});
+      backendListings.forEach(l=>{
+        l.saved=localById[l.id]?localById[l.id].saved:false;
+      });
+      // Keep any local-only listings (offline created) that aren't in backend
+      const backendIds=new Set(backendListings.map(l=>l.id));
+      const localOnly=listings.filter(l=>!backendIds.has(l.id));
+      listings=[...backendListings,...localOnly];
+      save();
+    }
+  }catch(err){
+    console.warn('Could not load listings from backend, using local:',err.message);
+  }
+
+  updateTopbar();
+  renderGrid();
+  // If map tab is somehow already open, refresh it
+  if(leafletMap)renderMap();
+})();
+// Wire photo zone — runs after scripts parse (end of body)
+(function(){
+  function wirePhotoZone(){
+    const zone=document.getElementById('photo-zone-btn');
+    if(zone){
+      zone.onclick=()=>document.getElementById('photo-input').click();
+    }
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',wirePhotoZone);
+  } else {
+    wirePhotoZone();
+  }
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+</body>
+</html>
